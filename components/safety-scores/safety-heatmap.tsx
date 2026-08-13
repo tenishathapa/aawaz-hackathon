@@ -56,10 +56,16 @@ export function SafetyHeatmap({
         loc.lat,
         loc.lng,
         (6 - loc.safetyRating) / 5, // Invert: risky = high intensity
-      ])
+      ]) as [number, number, number][]
+
+      const heatLayer = (L as unknown as {
+        heatLayer: (points: [number, number, number][], options: Record<string, unknown>) => {
+          addTo: (map: unknown) => unknown
+        }
+      }).heatLayer
 
       // Add heat layer
-      heatLayerRef.current = L.heatLayer(heatData, {
+      heatLayerRef.current = heatLayer(heatData, {
         radius: 40,
         blur: 25,
         maxZoom: 1,

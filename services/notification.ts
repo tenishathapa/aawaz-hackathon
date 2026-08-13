@@ -3,7 +3,12 @@ import { prisma } from "@/lib/prisma"
 import { getAppOrigin, sendEmail } from "@/lib/email"
 import { sseEmitter } from "@/lib/sse-emitter"
 import { invalidateCache } from "@/lib/redis"
-import { NotificationType, type NotificationType as NotificationTypeValue } from "@/lib/constants"
+import { isPushEnabledForType, sendPushToUser } from "@/lib/push-notifications"
+import {
+  CRITICAL_PUSH_NOTIFICATION_TYPES,
+  NotificationType,
+  type NotificationType as NotificationTypeValue,
+} from "@/lib/constants"
 
 export interface NotifyParams {
   userId: string
@@ -45,7 +50,11 @@ function getComplaintLink(type: NotificationTypeValue, complaintId?: string): st
   return undefined
 }
 
+const criticalPushTypes = new Set<NotificationTypeValue>(CRITICAL_PUSH_NOTIFICATION_TYPES)
+
 async function dispatch(params: NotifyParams): Promise<void> {
+  const complaintLink = getComplaintLink(params.type, params.complaintId)
+
   sseEmitter.emit(params.userId, "NEW_NOTIFICATION", {
     type: params.type,
     title: params.title,
@@ -54,7 +63,6 @@ async function dispatch(params: NotifyParams): Promise<void> {
   })
 
   if (params.email) {
-    const complaintLink = getComplaintLink(params.type, params.complaintId)
     const text = complaintLink
       ? `${params.email.text}\n\nView complaint details: ${getAppOrigin()}${complaintLink}`
       : params.email.text
@@ -65,6 +73,24 @@ async function dispatch(params: NotifyParams): Promise<void> {
       text,
       complaintLink,
     })
+  }
+
+  if (criticalPushTypes.has(params.type)) {
+    try {
+      const pushEnabled = await isPushEnabledForType(params.userId, params.type)
+      if (pushEnabled) {
+        await sendPushToUser(params.userId, {
+          title: params.title,
+          body: params.body,
+          url: complaintLink ?? "/notifications",
+          tag: params.complaintId
+            ? `${params.type}:${params.complaintId}`
+            : params.type,
+        })
+      }
+    } catch (error) {
+      console.warn("[Push] Failed to dispatch push notification", error)
+    }
   }
 
   await invalidateCache(`notifications:${params.userId}:*`)
