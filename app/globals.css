@@ -182,3 +182,19 @@
       "WONK" 1;
   }
 }
+
+@keyframes feedCarouselSlide {
+  0% {
+    opacity: 0;
+    transform: translateX(18px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.feed-carousel-image {
+  animation: feedCarouselSlide 0.28s ease-out;
+  transition: opacity 0.2s ease;
+}

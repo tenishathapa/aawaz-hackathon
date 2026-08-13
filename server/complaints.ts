@@ -561,6 +561,8 @@ export async function getPublicComplaintFeed(
     priority: Priority;
     createdAt: Date;
     evidenceCount: number;
+    previewImage?: string | null;
+    imageUrls: string[];
     tourist: { id: string; displayName: string };
   }>;
   total: number;
@@ -593,7 +595,9 @@ export async function getPublicComplaintFeed(
         status: true,
         priority: true,
         createdAt: true,
-        evidence: { select: { id: true } },
+        evidence: {
+          select: { id: true, mimeType: true, storageKey: true },
+        },
         tourist: { select: { id: true, displayName: true } },
       },
     }),
@@ -601,18 +605,29 @@ export async function getPublicComplaintFeed(
   ]);
 
   return {
-    complaints: complaints.map((c) => ({
-      id: c.id,
-      referenceNo: c.referenceNo,
-      title: c.title,
-      description: c.description,
-      category: c.category,
-      status: c.status,
-      priority: c.priority,
-      createdAt: c.createdAt,
-      evidenceCount: c.evidence.length,
-      tourist: c.tourist,
-    })),
+    complaints: complaints.map((c) => {
+      const imageEvidence = c.evidence.filter((file) =>
+        file.mimeType.startsWith("image/") ||
+        /\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i.test(file.storageKey),
+      );
+
+      const imageUrls = imageEvidence.map((file) => file.storageKey);
+
+      return {
+        id: c.id,
+        referenceNo: c.referenceNo,
+        title: c.title,
+        description: c.description,
+        category: c.category,
+        status: c.status,
+        priority: c.priority,
+        createdAt: c.createdAt,
+        evidenceCount: imageEvidence.length,
+        previewImage: imageUrls[0] ?? null,
+        imageUrls,
+        tourist: c.tourist,
+      };
+    }),
     total,
     page,
     limit,
