@@ -8,7 +8,7 @@ import { z } from "zod"
 import { NotificationType, RegistrationStatus, Role } from "@/lib/constants"
 import { hashPassword, verifyPassword } from "@/lib/password"
 import { prisma } from "@/lib/prisma"
-import { clearSession, setSession } from "@/lib/session"
+import { clearSession, setSession, getSession } from "@/lib/session"
 import { sseEmitter } from "@/lib/sse-emitter"
 import { invalidateCache } from "@/lib/redis"
 

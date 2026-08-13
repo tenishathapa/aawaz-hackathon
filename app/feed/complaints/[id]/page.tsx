@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { Heart, MessageCircle, MapPin, Calendar } from "@phosphor-icons/react"
+import { Heart, ChatCircle, MapPin, Calendar } from "@phosphor-icons/react/dist/ssr"
 import Link from "next/link"
 import { formatDistanceToNow, format } from "date-fns"
 
@@ -20,10 +20,11 @@ export const metadata = {
 export default async function ComplaintViewPage({
   params,
 }: {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }) {
+  const { id } = await params
   const session = await getSession()
-  const complaint = await getComplaintById(params.id)
+  const complaint = await getComplaintById(id)
 
   if (!complaint) {
     notFound()
@@ -219,7 +220,7 @@ export default async function ComplaintViewPage({
             <CardFooter className="border-t bg-surface-strong/30 pt-4 justify-between">
               <div className="flex gap-4 text-muted-foreground">
                 <button className="inline-flex items-center gap-1.5 text-sm hover:text-foreground transition-colors">
-                  <MessageCircle className="size-4" weight="duotone" />
+                  <ChatCircle className="size-4" weight="duotone" />
                   <span>Comment</span>
                 </button>
                 <button className="inline-flex items-center gap-1.5 text-sm hover:text-foreground transition-colors">

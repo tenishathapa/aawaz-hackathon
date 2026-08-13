@@ -3,9 +3,10 @@ import { prisma } from "@/lib/prisma"
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getSession()
 
     // Only authorities can view tourist profiles
@@ -16,7 +17,7 @@ export async function GET(
       )
     }
 
-    const touristId = params.id
+    const touristId = id
 
     // Verify tourist exists
     const tourist = await prisma.user.findUnique({
