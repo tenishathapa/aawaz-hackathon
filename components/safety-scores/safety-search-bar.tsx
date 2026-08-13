@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { Search, MagnifyingGlass, FunnelSimple, X } from "@phosphor-icons/react"
+import { MagnifyingGlass, FunnelSimple, X } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"

@@ -71,6 +71,28 @@ export const NotificationType = {
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
 
+export const CRITICAL_PUSH_NOTIFICATION_TYPES: NotificationType[] = [
+  NotificationType.NEW_ASSIGNMENT,
+  NotificationType.ESCALATED,
+  NotificationType.EVIDENCE_REQUESTED,
+  NotificationType.RESOLVED,
+  NotificationType.REGISTRATION_APPROVED,
+  NotificationType.REGISTRATION_REJECTED,
+]
+
+export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
+  REGISTRATION_SUBMITTED: "Registration submitted",
+  COMPLAINT_SUBMITTED: "Complaint submitted",
+  STATUS_CHANGED: "Status changed",
+  EVIDENCE_REQUESTED: "Evidence requested",
+  EVIDENCE_UPLOADED: "Evidence uploaded",
+  RESOLVED: "Complaint resolved",
+  REGISTRATION_APPROVED: "Registration approved",
+  REGISTRATION_REJECTED: "Registration rejected",
+  NEW_ASSIGNMENT: "New assignment",
+  ESCALATED: "Escalated complaint",
+}
+
 export const COMPLAINT_STATUS_LABELS: Record<ComplaintStatus, string> = {
   SUBMITTED: "Submitted",
   UNDER_REVIEW: "Under review",
