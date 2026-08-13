@@ -1,12 +1,19 @@
 "use client"
 
-import { Heart, ChatCircle, Share } from "@phosphor-icons/react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { formatDistanceToNow } from "date-fns"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { PriorityBadge } from "@/components/ui/priority-badge"
 import { StatusBadge } from "@/components/ui/status-badge"
 import type { ComplaintStatus, Priority, ComplaintCategory } from "@/lib/constants"
@@ -21,6 +28,8 @@ export interface FeedComplaintCardProps {
   priority: Priority
   createdAt: Date
   evidenceCount: number
+  previewImage?: string | null
+  imageUrls?: string[]
   requesterName: string // "Anonymous" or actual name depending on user role
   requesterLink?: string // Link to requester profile if user can view
   onRequesterClick?: () => void
@@ -36,11 +45,34 @@ export function FeedComplaintCard({
   priority,
   createdAt,
   evidenceCount,
+  previewImage,
+  imageUrls = [],
   requesterName,
   requesterLink,
   onRequesterClick,
 }: FeedComplaintCardProps) {
   const timeAgo = formatDistanceToNow(new Date(createdAt), { addSuffix: true })
+  const galleryImages = useMemo(
+    () => (imageUrls.length > 0 ? imageUrls : previewImage ? [previewImage] : []),
+    [imageUrls, previewImage],
+  )
+  const [isImageLoading, setIsImageLoading] = useState(galleryImages.length > 0)
+
+  useEffect(() => {
+    if (galleryImages.length === 0) return
+
+    const preloadImages = galleryImages.map((src) => {
+      const img = new window.Image()
+      img.decoding = "async"
+      img.src = src
+      return new Promise<void>((resolve) => {
+        img.onload = () => resolve()
+        img.onerror = () => resolve()
+      })
+    })
+
+    void Promise.all(preloadImages).finally(() => setIsImageLoading(false))
+  }, [galleryImages])
 
   return (
     <Card className="overflow-hidden border-border/50 bg-surface transition duration-200 hover:border-border hover:shadow-md">
@@ -78,7 +110,46 @@ export function FeedComplaintCard({
       </CardHeader>
 
       {/* Main content */}
-      <CardContent className="pb-4 space-y-3">
+      <CardContent className="space-y-3 pb-4">
+        {galleryImages.length > 0 && (
+          <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/20">
+            <Carousel className="relative">
+              <CarouselContent>
+                {galleryImages.map((src, index) => (
+                  <CarouselItem key={`${src}-${index}`} className="p-0">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-background">
+                      {isImageLoading && (
+                        <div className="absolute inset-0 animate-pulse bg-muted/60" />
+                      )}
+
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={src}
+                        alt={`${title} ${index + 1}`}
+                        loading="eager"
+                        decoding="async"
+                        onLoad={() => setIsImageLoading(false)}
+                        onError={() => setIsImageLoading(false)}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+
+              {galleryImages.length > 1 && (
+                <>
+                  <CarouselPrevious className="left-2 h-8 w-8 rounded-full border-white/70 bg-black/30 text-white hover:bg-black/50" />
+                  <CarouselNext className="right-2 h-8 w-8 rounded-full border-white/70 bg-black/30 text-white hover:bg-black/50" />
+                  <div className="absolute bottom-2 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/40 px-2 py-1 text-[10px] text-white backdrop-blur-sm">
+                    {galleryImages.length > 1 ? "Swipe" : "Image"}
+                  </div>
+                </>
+              )}
+            </Carousel>
+          </div>
+        )}
+
         <div>
           <h3 className="text-base font-semibold text-foreground leading-snug">
             {title}
@@ -97,32 +168,20 @@ export function FeedComplaintCard({
           <PriorityBadge priority={priority} />
           {evidenceCount > 0 && (
             <Badge variant="secondary" className="text-xs">
-              {evidenceCount} evidence file{evidenceCount !== 1 ? "s" : ""}
+              {evidenceCount} image{evidenceCount !== 1 ? "s" : ""}
             </Badge>
           )}
         </div>
       </CardContent>
 
-      {/* Footer with action buttons */}
-      <CardFooter className="border-t bg-surface-strong/30 pt-3 justify-between">
-        <div className="flex gap-4 text-xs text-muted-foreground">
-          <button className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors">
-            <ChatCircle className="size-4" weight="duotone" />
-            <span>Comment</span>
-          </button>
-          <button className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors">
-            <Heart className="size-4" weight="duotone" />
-            <span>Support</span>
-          </button>
-        </div>
-
+      <div className="flex items-center justify-end border-t bg-surface-strong/30 px-4 py-3">
         <Button asChild variant="ghost" size="sm" className="gap-2">
           <Link href={`/feed/complaints/${id}`}>
             View Details
             <span className="text-xs">→</span>
           </Link>
         </Button>
-      </CardFooter>
+      </div>
     </Card>
   )
 }

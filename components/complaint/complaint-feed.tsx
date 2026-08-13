@@ -17,6 +17,8 @@ export interface PublicComplaintFeedItem {
   priority: Priority
   createdAt: Date
   evidenceCount: number
+  previewImage?: string | null
+  imageUrls: string[]
   tourist: { id: string; displayName: string }
 }
 
@@ -41,7 +43,6 @@ interface ComplaintFeedProps {
 export function ComplaintFeed({
   initialComplaints,
   userRole,
-  userId,
   filters,
 }: ComplaintFeedProps) {
   const [state, setState] = useState<FeedState>({
@@ -148,6 +149,8 @@ export function ComplaintFeed({
                 priority={complaint.priority}
                 createdAt={complaint.createdAt}
                 evidenceCount={complaint.evidenceCount}
+                previewImage={complaint.previewImage}
+                imageUrls={complaint.imageUrls ?? []}
                 requesterName={getRequesterName(complaint.tourist)}
                 requesterLink={
                   getRequesterLink() ? `/tourists/${complaint.tourist.id}` : undefined

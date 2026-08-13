@@ -139,24 +139,35 @@ export default async function ComplaintViewPage({
                     {complaint.evidence.length !== 1 ? "s" : ""})
                   </h2>
                   <div className="space-y-2">
-                    {complaint.evidence.map((evidence) => (
-                      <div
-                        key={evidence.id}
-                        className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-background/50"
-                      >
-                        <div className="h-8 w-8 rounded bg-primary/10 flex items-center justify-center text-xs text-primary font-semibold">
-                          📎
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-foreground">
-                            Evidence file
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {evidence.mimeType}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                    {complaint.evidence.map((evidence) => {
+                      const fileName =
+                        evidence.storageKey.split("/").pop() || evidence.storageKey
+
+                      return (
+                        <a
+                          key={evidence.id}
+                          href={evidence.storageKey}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-3 rounded-lg border border-border/50 bg-background/50 p-3 transition hover:border-primary/30 hover:bg-surface"
+                        >
+                          <div className="flex h-8 w-8 items-center justify-center rounded bg-primary/10 text-xs font-semibold text-primary">
+                            📎
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {fileName}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {evidence.mimeType}
+                            </p>
+                          </div>
+                          <span className="text-xs font-medium text-primary">
+                            Open
+                          </span>
+                        </a>
+                      )
+                    })}
                   </div>
                 </div>
               )}
