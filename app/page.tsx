@@ -53,6 +53,11 @@ export default async function Home() {
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button asChild size="lg">
+                <Link href="/explore-places">
+                  Explore Places
+                </Link>
+              </Button>
+              <Button asChild size="lg">
                 <Link href={session ? "/complaints/new" : "/register"}>
                   File a Complaint
                 </Link>

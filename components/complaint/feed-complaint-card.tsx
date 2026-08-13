@@ -1,6 +1,6 @@
 "use client"
 
-import { Heart, MessageCircle, Share } from "@phosphor-icons/react"
+import { Heart, ChatCircle, Share } from "@phosphor-icons/react"
 import Link from "next/link"
 import { formatDistanceToNow } from "date-fns"
 
@@ -107,7 +107,7 @@ export function FeedComplaintCard({
       <CardFooter className="border-t bg-surface-strong/30 pt-3 justify-between">
         <div className="flex gap-4 text-xs text-muted-foreground">
           <button className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors">
-            <MessageCircle className="size-4" weight="duotone" />
+            <ChatCircle className="size-4" weight="duotone" />
             <span>Comment</span>
           </button>
           <button className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors">

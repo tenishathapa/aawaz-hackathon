@@ -619,3 +619,221 @@ export async function getPublicComplaintFeed(
     hasMore: (page - 1) * limit + limit < total,
   };
 }
+
+/**
+ * Safety score data type
+ */
+export interface LocationSafetyScore {
+  location: string;
+  lat: number;
+  lng: number;
+  safetyRating: number; // 1-5 stars
+  totalComplaints: number;
+  recentComplaints: number; // Last 30 days
+  categories: Record<ComplaintCategory, number>;
+  riskLevel: "safe" | "moderate" | "risky";
+  avgPriority: Priority;
+}
+
+const PRIORITY_VALUES: Record<Priority, number> = {
+  URGENT: 4,
+  HIGH: 3,
+  NORMAL: 2,
+  LOW: 1,
+};
+
+/**
+ * Calculate safety rating based on complaint count and severity
+ * Rating: 5 stars (safest) to 1 star (most risky)
+ */
+function calculateSafetyRating(
+  totalComplaints: number,
+  maxComplaints: number,
+  avgPriority: Priority,
+): number {
+  if (totalComplaints === 0) return 5;
+
+  // Base calculation: complaints relative to max
+  const complaintScore = (totalComplaints / Math.max(maxComplaints, 1)) * 4; // 0-4 impact
+  const priorityImpact = PRIORITY_VALUES[avgPriority] * 0.15; // 0.15-0.6 impact
+
+  let rating = 5 - complaintScore - priorityImpact;
+  rating = Math.max(1, Math.min(5, rating)); // Clamp 1-5
+
+  return Math.round(rating * 10) / 10; // One decimal place
+}
+
+/**
+ * Get safety scores aggregated by location
+ */
+export async function getSafetyScoresForAllLocations(filters?: {
+  category?: ComplaintCategory[];
+  startDate?: Date;
+  endDate?: Date;
+  minComplaints?: number; // Only return locations with at least this many complaints
+}): Promise<LocationSafetyScore[]> {
+  const where: Record<string, unknown> = {
+    locationLabel: { not: null },
+    locationLat: { not: null },
+    locationLng: { not: null },
+  };
+
+  if (filters?.category?.length) {
+    where.category = { in: filters.category };
+  }
+
+  if (filters?.startDate || filters?.endDate) {
+    where.incidentDate = {
+      ...(filters?.startDate ? { gte: filters.startDate } : {}),
+      ...(filters?.endDate ? { lte: filters.endDate } : {}),
+    };
+  }
+
+  const complaints = await prisma.complaint.findMany({
+    where,
+    select: {
+      locationLabel: true,
+      locationLat: true,
+      locationLng: true,
+      category: true,
+      priority: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (complaints.length === 0) {
+    return [];
+  }
+
+  // Group by location
+  const locationGroups = new Map<
+    string,
+    {
+      label: string;
+      lat: number;
+      lng: number;
+      complaints: typeof complaints;
+    }
+  >();
+
+  for (const complaint of complaints) {
+    if (!complaint.locationLabel || complaint.locationLat === null || complaint.locationLng === null) {
+      continue;
+    }
+
+    const key = `${complaint.locationLabel}:${complaint.locationLat.toFixed(2)}:${complaint.locationLng.toFixed(2)}`;
+    const existing = locationGroups.get(key);
+
+    if (existing) {
+      existing.complaints.push(complaint);
+    } else {
+      locationGroups.set(key, {
+        label: complaint.locationLabel,
+        lat: complaint.locationLat,
+        lng: complaint.locationLng,
+        complaints: [complaint],
+      });
+    }
+  }
+
+  // Calculate safety scores for each location
+  const scores: LocationSafetyScore[] = [];
+  let maxComplaints = 0;
+
+  for (const group of locationGroups.values()) {
+    maxComplaints = Math.max(maxComplaints, group.complaints.length);
+  }
+
+  for (const group of locationGroups.values()) {
+    const totalComplaints = group.complaints.length;
+
+    // Only include if meets minimum threshold
+    if (filters?.minComplaints && totalComplaints < filters.minComplaints) {
+      continue;
+    }
+
+    // Calculate category distribution
+    const categories: Record<string, number> = {};
+    let prioritySum = 0;
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    let recentComplaints = 0;
+
+    for (const complaint of group.complaints) {
+      categories[complaint.category] = (categories[complaint.category] ?? 0) + 1;
+      prioritySum += PRIORITY_VALUES[complaint.priority];
+      if (complaint.createdAt > thirtyDaysAgo) {
+        recentComplaints += 1;
+      }
+    }
+
+    const avgPriority = Math.round(prioritySum / totalComplaints);
+    const avgPriorityKey = Object.entries(PRIORITY_VALUES).find(
+      ([, v]) => v === avgPriority,
+    )?.[0] as Priority;
+
+    const safetyRating = calculateSafetyRating(totalComplaints, maxComplaints, avgPriorityKey || "NORMAL");
+
+    let riskLevel: "safe" | "moderate" | "risky";
+    if (safetyRating >= 4) riskLevel = "safe";
+    else if (safetyRating >= 3) riskLevel = "moderate";
+    else riskLevel = "risky";
+
+    scores.push({
+      location: group.label,
+      lat: group.lat,
+      lng: group.lng,
+      safetyRating,
+      totalComplaints,
+      recentComplaints,
+      categories: categories as Record<ComplaintCategory, number>,
+      riskLevel,
+      avgPriority: avgPriorityKey || "NORMAL",
+    });
+  }
+
+  // Sort by safety rating (safest first)
+  return scores.sort((a, b) => b.safetyRating - a.safetyRating);
+}
+
+/**
+ * Get complaints for a specific location
+ */
+export async function getComplaintsByLocation(
+  locationLabel: string,
+  filters?: {
+    category?: ComplaintCategory[];
+    status?: ComplaintStatus[];
+  },
+  page: number = 1,
+  limit: number = 10,
+): Promise<{ complaints: Complaint[]; total: number }> {
+  const where: Record<string, unknown> = {
+    locationLabel: { contains: locationLabel, mode: "insensitive" },
+  };
+
+  if (filters?.category?.length) {
+    where.category = { in: filters.category };
+  }
+
+  if (filters?.status?.length) {
+    where.status = { in: filters.status };
+  }
+
+  const [complaints, total] = await Promise.all([
+    prisma.complaint.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        tourist: { select: { id: true, displayName: true, email: true } },
+        evidence: { select: { id: true } },
+      },
+    }),
+    prisma.complaint.count({ where }),
+  ]);
+
+  return { complaints, total };
+}

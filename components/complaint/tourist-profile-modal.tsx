@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ExternalLink } from "@phosphor-icons/react"
+import { ArrowSquareOut } from "@phosphor-icons/react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -148,7 +148,7 @@ export function TouristProfileModal({
             <Button asChild className="w-full gap-2">
               <Link href={`/authority/tourists/${profile.id}`}>
                 View Full Profile
-                <ExternalLink className="size-4" />
+                <ArrowSquareOut className="size-4" />
               </Link>
             </Button>
           </div>
