@@ -36,7 +36,7 @@ export async function Navbar() {
           </div>
           <div>
             <p className="font-heading text-xl font-semibold leading-none tracking-normal">Awaaz</p>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="hidden lg:block mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {session ? `${session.displayName} | ${session.role}` : "Tourist complaint desk"}
             </p>
           </div>

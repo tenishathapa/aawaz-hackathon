@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ArrowSquareOut } from "@phosphor-icons/react"
+import { LinkIcon } from "@phosphor-icons/react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -122,7 +122,7 @@ export function TouristProfileModal({
                   {profile.recentComplaints.map((complaint) => (
                     <Link
                       key={complaint.id}
-                      href={`/complaints/${complaint.id}`}
+                      href={`/feed/complaints/${complaint.id}`}
                       className="block p-2.5 rounded border border-border/50 hover:border-primary/50 hover:bg-surface-strong/50 transition-colors"
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -148,7 +148,7 @@ export function TouristProfileModal({
             <Button asChild className="w-full gap-2">
               <Link href={`/authority/tourists/${profile.id}`}>
                 View Full Profile
-                <ArrowSquareOut className="size-4" />
+                <LinkIcon className="size-4" />
               </Link>
             </Button>
           </div>

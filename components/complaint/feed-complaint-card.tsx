@@ -117,7 +117,7 @@ export function FeedComplaintCard({
         </div>
 
         <Button asChild variant="ghost" size="sm" className="gap-2">
-          <Link href={`/complaints/${id}`}>
+          <Link href={`/feed/complaints/${id}`}>
             View Details
             <span className="text-xs">→</span>
           </Link>
